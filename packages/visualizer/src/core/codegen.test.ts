@@ -65,4 +65,32 @@ describe("codegen and source import", () => {
     expect(mermaid).toContain("--");
     expect(mermaid).toContain("hist (H)");
   });
+
+  test("Mermaid transitions end at a state of the machine, however far up its scope the target is", () => {
+    const mermaid = exportMermaid(
+      importMachineSource(
+        JSON.stringify({
+          id: "door",
+          initial: "open",
+          states: {
+            open: {
+              initial: "wide",
+              states: {
+                wide: {
+                  initial: "still",
+                  states: { still: { on: { SHUT: "closed", NARROW: "ajar", LOST: "nowhere" } } },
+                },
+                ajar: {},
+              },
+            },
+            closed: {},
+          },
+        }),
+      ),
+    );
+    expect(mermaid.match(/\S+ --> \S+ : \S+/g)).toEqual([
+      "open_wide_still --> closed : SHUT",
+      "open_wide_still --> open_ajar : NARROW",
+    ]);
+  });
 });

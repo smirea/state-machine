@@ -8,6 +8,7 @@ import {
   collectMachineSymbols,
   fromXStateConfig,
   resolveStateNodeType,
+  resolveTargetPath,
   toXStateConfig,
 } from "./xstate-adapter.ts";
 
@@ -139,18 +140,10 @@ export function exportMermaid(doc: MachineDocument): string {
 
     const emitList = (baseLabel: string, list: TransitionDocument[] | undefined) => {
       for (const tr of list ?? []) {
-        const target = tr.target
-          ? mermaidId(
-              tr.target.startsWith("#")
-                ? tr.target.replace(`#${doc.id}.`, "").replace(/^#/, "")
-                : tr.target.startsWith(".")
-                  ? `${sourcePath}${tr.target}`
-                  : sourcePath.includes(".")
-                    ? `${sourcePath.slice(0, sourcePath.lastIndexOf("."))}.${tr.target}`
-                    : tr.target,
-            )
-          : srcId;
-        lines.push(`${pad}${srcId} --> ${target} : ${formatMermaidEdgeLabel(baseLabel, tr)}`);
+        const targetPath = tr.target ? resolveTargetPath(doc, sourcePath, tr.target) : sourcePath;
+        // Mermaid would draw a state of its own for a target the machine doesn't have.
+        if (!targetPath) continue;
+        lines.push(`${pad}${srcId} --> ${mermaidId(targetPath)} : ${formatMermaidEdgeLabel(baseLabel, tr)}`);
       }
     };
 
