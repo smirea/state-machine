@@ -415,12 +415,10 @@ function parseObjectExpressionAt(tokens: Token[], startIdx: number): { value: un
         next();
         return undefined;
       }
-      // Handle `as Type` assertions after an identifier or call like `assign({...})`
-      const label = skipOpaqueExpression();
-      return label;
     }
 
-    // Arrow functions `(args) => ...` or other expressions
+    // Identifiers or calls like `assign({...})` with `as Type` assertions, arrow functions `(args) => ...`
+    // and other expressions
     return skipOpaqueExpression();
   }
 

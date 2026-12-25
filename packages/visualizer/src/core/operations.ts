@@ -156,29 +156,26 @@ function rewriteTransitionTargets(
     }
   }
 
-  function walk(states: Record<string, StateNodeDocument> | undefined, prefix: string): void {
-    if (!states) return;
-    for (const [k, node] of Object.entries(states)) {
-      const path = prefix ? `${prefix}.${k}` : k;
-      if (node.on) {
-        for (const list of Object.values(node.on)) updateList(path, list);
-      }
-      updateList(path, node.always);
-      if (node.after) {
-        for (const list of Object.values(node.after)) updateList(path, list);
-      }
-      updateList(path, node.onDone);
-      if (node.invoke) {
-        for (const inv of node.invoke) {
-          updateList(path, inv.onDone);
-          updateList(path, inv.onError);
-        }
-      }
-      walk(node.states, path);
-    }
-  }
+  forEachTransitionList(doc.states, updateList);
+}
 
-  walk(doc.states, "");
+function forEachTransitionList(
+  states: Record<string, StateNodeDocument> | undefined,
+  visit: (sourcePath: string, list: TransitionDocument[] | undefined) => void,
+  prefix = "",
+): void {
+  for (const [key, node] of Object.entries(states ?? {})) {
+    const path = prefix ? `${prefix}.${key}` : key;
+    for (const list of Object.values(node.on ?? {})) visit(path, list);
+    visit(path, node.always);
+    for (const list of Object.values(node.after ?? {})) visit(path, list);
+    visit(path, node.onDone);
+    for (const inv of node.invoke ?? []) {
+      visit(path, inv.onDone);
+      visit(path, inv.onError);
+    }
+    forEachTransitionList(node.states, visit, path);
+  }
 }
 
 export function renameState(
@@ -580,28 +577,13 @@ export function updateMachineMeta(
   if (patch.id && patch.id !== oldId) {
     const oldPrefix = `#${oldId}.`;
     const newPrefix = `#${patch.id}.`;
-    const rewriteHash = (list?: TransitionDocument[]) => {
+    forEachTransitionList(next.states, (_path, list) => {
       for (const tr of list ?? []) {
         if (tr.target?.startsWith(oldPrefix)) {
           tr.target = `${newPrefix}${tr.target.slice(oldPrefix.length)}`;
         }
       }
-    };
-    const walk = (states?: Record<string, StateNodeDocument>) => {
-      if (!states) return;
-      for (const node of Object.values(states)) {
-        for (const list of Object.values(node.on ?? {})) rewriteHash(list);
-        rewriteHash(node.always);
-        for (const list of Object.values(node.after ?? {})) rewriteHash(list);
-        rewriteHash(node.onDone);
-        for (const inv of node.invoke ?? []) {
-          rewriteHash(inv.onDone);
-          rewriteHash(inv.onError);
-        }
-        walk(node.states);
-      }
-    };
-    walk(next.states);
+    });
   }
   return next;
 }

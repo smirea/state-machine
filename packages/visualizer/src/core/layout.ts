@@ -100,13 +100,6 @@ export function buildElkGraph(
   const entriesByPath = new Map(entries.map((e) => [e.path, e]));
   const transitions = listAllTransitions(doc);
 
-  const elkRouting =
-    config.edgeRouting === "POLYLINE"
-      ? "POLYLINE"
-      : config.edgeRouting === "SPLINES"
-        ? "SPLINES"
-        : "ORTHOGONAL";
-
   function buildNode(entry: StatePathEntry): ElkNode {
     const dims = estimateNodeSize(entry, config);
     const childKeys = entry.node.states ? Object.keys(entry.node.states) : [];
@@ -179,7 +172,7 @@ export function buildElkGraph(
       "elk.algorithm": "layered",
       "elk.hierarchyHandling": "INCLUDE_CHILDREN",
       "elk.direction": config.layoutDirection,
-      "elk.edgeRouting": elkRouting,
+      "elk.edgeRouting": config.edgeRouting,
       "elk.spacing.nodeNode": String(config.nodeSpacing),
       "elk.layered.spacing.nodeNodeBetweenLayers": String(config.layerSpacing),
       "elk.spacing.edgeEdge": "16",

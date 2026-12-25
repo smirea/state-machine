@@ -1,5 +1,4 @@
 import {
-  createMachine,
   fromCallback,
   setup,
   type AnyMachineSnapshot,
@@ -738,23 +737,13 @@ export function compileRuntimeMachine(
 
   const config = toXStateConfig(doc, { includeVisualMeta: false });
 
-  // Use setup().createMachine when implementations exist; otherwise createMachine directly.
-  if (
-    Object.keys(guards).length > 0 ||
-    Object.keys(actions).length > 0 ||
-    Object.keys(delays).length > 0 ||
-    Object.keys(actors).length > 0
-  ) {
-    const machineSetup = setup({
-      guards: guards as never,
-      actions: actions as never,
-      delays: delays as never,
-      actors: actors as never,
-    });
-    return machineSetup.createMachine(config as never) as unknown as AnyStateMachine;
-  }
-
-  return createMachine(config as never);
+  const machineSetup = setup({
+    guards: guards as never,
+    actions: actions as never,
+    delays: delays as never,
+    actors: actors as never,
+  });
+  return machineSetup.createMachine(config as never) as unknown as AnyStateMachine;
 }
 
 /**
