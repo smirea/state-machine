@@ -19,6 +19,7 @@ import { exportMachine } from "../core/codegen.ts";
 import {
   ACCENT_COLORS,
   type AccentColor,
+  type ActionRef,
   type EdgeRouting,
   type ExportFormat,
   type LayoutDirection,
@@ -131,6 +132,65 @@ function ColorPicker({
           onClick={() => onChange(key)}
         />
       ))}
+    </div>
+  );
+}
+
+function ActionField({
+  label,
+  arrow,
+  placeholder,
+  actions = [],
+  readOnly,
+  draft,
+  setDraft,
+  onChange,
+}: {
+  label: string;
+  arrow: string;
+  placeholder: string;
+  actions?: ActionRef[];
+  readOnly?: boolean;
+  draft: string;
+  setDraft: (draft: string) => void;
+  onChange: (actions: ActionRef[]) => void;
+}) {
+  return (
+    <div className="smv-field">
+      <label className="smv-label">{label}</label>
+      <div className="smv-chip-list">
+        {actions.map((act, idx) => (
+          <span key={`${act.type}_${idx}`} className="smv-chip">
+            {arrow} {act.type}
+            {!readOnly && (
+              <button type="button" onClick={() => onChange(actions.filter((_, i) => i !== idx))}>
+                ×
+              </button>
+            )}
+          </span>
+        ))}
+      </div>
+      {!readOnly && (
+        <div className="smv-row">
+          <input
+            className="smv-input"
+            placeholder={placeholder}
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          <button
+            type="button"
+            className="smv-btn smv-btn-sm"
+            onClick={() => {
+              if (!draft.trim()) return;
+              onChange([...actions, { type: draft.trim() }]);
+              setDraft("");
+            }}
+          >
+            <Plus size={12} />
+          </button>
+        </div>
+      )}
     </div>
   );
 }
@@ -517,99 +577,27 @@ function DetailsTab({ controller, snapshot }: RightSidebarProps) {
           )}
         </div>
 
-        {/* Entry Actions */}
-        <div className="smv-field">
-          <label className="smv-label">Entry Actions</label>
-          <div className="smv-chip-list">
-            {(selectedStateNode.entry ?? []).map((act, idx) => (
-              <span key={`${act.type}_${idx}`} className="smv-chip">
-                → {act.type}
-                {!readOnly && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      controller.updateState(selectedStatePath, {
-                        entry: (selectedStateNode.entry ?? []).filter((_, i) => i !== idx),
-                      })
-                    }
-                  >
-                    ×
-                  </button>
-                )}
-              </span>
-            ))}
-          </div>
-          {!readOnly && (
-            <div className="smv-row">
-              <input
-                className="smv-input"
-                placeholder="Add entry action..."
-                value={entryDraft}
-                onChange={(e) => setEntryDraft(e.target.value)}
-              />
-              <button
-                type="button"
-                className="smv-btn smv-btn-sm"
-                onClick={() => {
-                  if (!entryDraft.trim()) return;
-                  controller.updateState(selectedStatePath, {
-                    entry: [...(selectedStateNode.entry ?? []), { type: entryDraft.trim() }],
-                  });
-                  setEntryDraft("");
-                }}
-              >
-                <Plus size={12} />
-              </button>
-            </div>
-          )}
-        </div>
+        <ActionField
+          label="Entry Actions"
+          arrow="→"
+          placeholder="Add entry action..."
+          actions={selectedStateNode.entry}
+          readOnly={readOnly}
+          draft={entryDraft}
+          setDraft={setEntryDraft}
+          onChange={(entry) => controller.updateState(selectedStatePath, { entry })}
+        />
 
-        {/* Exit Actions */}
-        <div className="smv-field">
-          <label className="smv-label">Exit Actions</label>
-          <div className="smv-chip-list">
-            {(selectedStateNode.exit ?? []).map((act, idx) => (
-              <span key={`${act.type}_${idx}`} className="smv-chip">
-                ← {act.type}
-                {!readOnly && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      controller.updateState(selectedStatePath, {
-                        exit: (selectedStateNode.exit ?? []).filter((_, i) => i !== idx),
-                      })
-                    }
-                  >
-                    ×
-                  </button>
-                )}
-              </span>
-            ))}
-          </div>
-          {!readOnly && (
-            <div className="smv-row">
-              <input
-                className="smv-input"
-                placeholder="Add exit action..."
-                value={exitDraft}
-                onChange={(e) => setExitDraft(e.target.value)}
-              />
-              <button
-                type="button"
-                className="smv-btn smv-btn-sm"
-                onClick={() => {
-                  if (!exitDraft.trim()) return;
-                  controller.updateState(selectedStatePath, {
-                    exit: [...(selectedStateNode.exit ?? []), { type: exitDraft.trim() }],
-                  });
-                  setExitDraft("");
-                }}
-              >
-                <Plus size={12} />
-              </button>
-            </div>
-          )}
-        </div>
+        <ActionField
+          label="Exit Actions"
+          arrow="←"
+          placeholder="Add exit action..."
+          actions={selectedStateNode.exit}
+          readOnly={readOnly}
+          draft={exitDraft}
+          setDraft={setExitDraft}
+          onChange={(exit) => controller.updateState(selectedStatePath, { exit })}
+        />
 
         {/* Invoked Actors */}
         <div className="smv-section">
@@ -1097,17 +1085,7 @@ function SimulateTab({ controller, snapshot }: RightSidebarProps) {
                   disabled={!avail.enabled}
                   className={`smv-btn ${avail.enabled ? "smv-btn-primary" : ""}`}
                   style={{ justifyContent: "space-between", height: "auto", padding: "6px 9px" }}
-                  onClick={() => {
-                    if (tr.kind === "on" && tr.eventKey) {
-                      controller.sendEvent({ type: tr.eventKey });
-                    } else if (tr.kind === "after" && tr.eventKey) {
-                      controller.triggerDelay(tr.sourcePath, tr.eventKey);
-                    } else if (tr.kind === "invokeDone" && tr.invokeId) {
-                      controller.triggerInvokeDone(tr.invokeId);
-                    } else if (tr.kind === "invokeError" && tr.invokeId) {
-                      controller.triggerInvokeError(tr.invokeId);
-                    }
-                  }}
+                  onClick={() => controller.fireTransition(tr)}
                 >
                   <span className="smv-row">
                     {avail.enabled ? <Play size={11} /> : <Lock size={11} />}

@@ -25,6 +25,7 @@ import {
   type AccentColor,
   type CanvasNote,
   type ComputedLayout,
+  type FlattenedTransition,
   type ExportFormat,
   type MachineDocument,
   type SimulationState,
@@ -551,6 +552,22 @@ export class VisualizerController {
 
   triggerInvokeError(invokeId: string, error?: unknown): void {
     this.simulator.triggerInvokeError(invokeId, error);
+  }
+
+  /** Takes a transition in the simulation. Returns false for a kind that cannot be fired by hand. */
+  fireTransition(tr: FlattenedTransition): boolean {
+    if (tr.kind === "on" && tr.eventKey) {
+      this.sendEvent({ type: tr.eventKey });
+    } else if (tr.kind === "after" && tr.eventKey) {
+      this.triggerDelay(tr.sourcePath, tr.eventKey);
+    } else if (tr.kind === "invokeDone" && tr.invokeId) {
+      this.triggerInvokeDone(tr.invokeId);
+    } else if (tr.kind === "invokeError" && tr.invokeId) {
+      this.triggerInvokeError(tr.invokeId);
+    } else {
+      return false;
+    }
+    return true;
   }
 
   setGuardOverride(guardName: string, value: boolean): void {

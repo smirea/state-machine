@@ -366,27 +366,7 @@ export function Canvas({ controller, snapshot, svgRef }: CanvasProps) {
   }
 
   function handleEdgeClick(tr: NonNullable<typeof layout>["edges"][number]["transition"]) {
-    if (isSimulate) {
-      const avail = availableById.get(tr.id);
-      if (avail?.enabled) {
-        if (tr.kind === "on" && tr.eventKey) {
-          controller.sendEvent({ type: tr.eventKey });
-          return;
-        }
-        if (tr.kind === "after" && tr.eventKey) {
-          controller.triggerDelay(tr.sourcePath, tr.eventKey);
-          return;
-        }
-        if (tr.kind === "invokeDone" && tr.invokeId) {
-          controller.triggerInvokeDone(tr.invokeId);
-          return;
-        }
-        if (tr.kind === "invokeError" && tr.invokeId) {
-          controller.triggerInvokeError(tr.invokeId);
-          return;
-        }
-      }
-    }
+    if (isSimulate && availableById.get(tr.id)?.enabled && controller.fireTransition(tr)) return;
 
     controller.select({
       kind: "transition",
